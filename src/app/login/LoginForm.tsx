@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
-import { useSearchParams } from "next/navigation";
-import { requestPasswordReset, signIn, signUp } from "./actions";
+import { sendSignInCode, verifySignInCode } from "./actions";
 
 function Submit({ label }: { label: string }) {
   const { pending } = useFormStatus();
@@ -15,24 +14,23 @@ function Submit({ label }: { label: string }) {
 }
 
 export default function LoginForm() {
-  const params = useSearchParams();
-  const initialMode = params.get("mode") === "reset" ? "reset" : "in";
-  const [mode, setMode] = useState<"in" | "up" | "reset">(initialMode);
-  const actionMap = {
-    in: signIn,
-    up: signUp,
-    reset: requestPasswordReset,
-  } as const;
-  const [state, action] = useFormState(
-    actionMap[mode] as (
-      state: { error?: string; success?: string },
-      payload: FormData,
-    ) => { error?: string; success?: string },
+  const [stage, setStage] = useState<"email" | "code">("email");
+  const [emailValue, setEmailValue] = useState("");
+  const [sendState, sendAction] = useFormState(
+    sendSignInCode,
+    { error: "", success: "", email: "" }
+  );
+  const [verifyState, verifyAction] = useFormState(
+    verifySignInCode,
     { error: "", success: "" }
   );
 
-  const msg = params.get("message");
-  const err = params.get("error");
+  const activeEmail = emailValue || sendState.email || "";
+
+  const startOver = () => {
+    setStage("email");
+    setEmailValue("");
+  };
 
   return (
     <div className="authwrap">
@@ -41,62 +39,74 @@ export default function LoginForm() {
         <h2 style={{ fontSize: 20 }}>
           FocusQuest <span style={{ color: "var(--gold-deep)" }}>Strata</span>
         </h2>
-        <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 18px" }}>
-          {mode === "in" && "Sign in to your workspace."}
-          {mode === "up" && "Create your account. The first account becomes the owner."}
-          {mode === "reset" && "Enter your email and we’ll send a recovery code."}
-        </p>
 
-        {msg === "password_reset_successful" && (
-          <div className="callout" style={{ marginBottom: 16, color: "var(--green)" }}>
-            Your password was updated successfully. You can now sign in.
-          </div>
-        )}
-        {err === "invalid_or_expired_link" && (
-          <div className="err" style={{ marginBottom: 12 }}>That reset link is invalid or expired. Please request a new one.</div>
-        )}
+        {stage === "email" ? (
+          <>
+            <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 18px" }}>
+              Enter your email to receive a secure sign-in code.
+            </p>
 
-        <form action={action} className="form">
-          {mode === "up" && (
-            <div className="field">
-              <label>Full name</label>
-              <input name="full_name" placeholder="Jane Doe" required />
-            </div>
-          )}
-          <div className="field">
-            <label>Email</label>
-            <input name="email" type="email" placeholder="you@org.com" required />
-          </div>
-          {mode !== "reset" && (
-            <div className="field">
-              <label>Password</label>
-              <input name="password" type="password" placeholder="••••••••" required minLength={6} />
-            </div>
-          )}
-          <Submit label={mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Send recovery code"} />
-          {(state?.error || state?.success) && (
-            <div className={state?.error ? "err" : "callout"} style={{ marginTop: 8 }}>
-              {state?.error || state?.success}
-            </div>
-          )}
-        </form>
+            <form action={sendAction} className="form">
+              <div className="field">
+                <label>Email</label>
+                <input
+                  name="email"
+                  type="email"
+                  placeholder="you@org.com"
+                  required
+                  defaultValue={activeEmail}
+                  onChange={(event) => setEmailValue(event.target.value)}
+                />
+              </div>
+              <Submit label="Send sign-in code" />
+              {(sendState?.error || sendState?.success) && (
+                <div className={sendState?.error ? "err" : "callout"} style={{ marginTop: 8 }}>
+                  {sendState?.error || sendState?.success}
+                </div>
+              )}
+              {sendState?.success && (
+                <div style={{ marginTop: 8 }}>
+                  <button type="button" className="btn ghost" style={{ width: "100%" }} onClick={() => setStage("code")}>
+                    Enter code
+                  </button>
+                </div>
+              )}
+            </form>
+          </>
+        ) : (
+          <>
+            <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 18px" }}>
+              We sent a sign-in code to your email.
+            </p>
 
-        <div className="toggle">
-          {mode === "in" ? (
-            <>
-              No account yet? <a onClick={() => setMode("up")}>Create one</a>
+            <form action={verifyAction} className="form">
+              <input type="hidden" name="email" value={activeEmail} />
+              <div className="field">
+                <label>Email</label>
+                <input value={activeEmail} readOnly style={{ background: "var(--paper)" }} />
+              </div>
+              <div className="field">
+                <label>Sign-in code</label>
+                <input name="code" type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="14926845" required />
+              </div>
+              <Submit label="Verify code" />
+              {(verifyState?.error || verifyState?.success) && (
+                <div className={verifyState?.error ? "err" : "callout"} style={{ marginTop: 8 }}>
+                  {verifyState?.error || verifyState?.success}
+                </div>
+              )}
+            </form>
+
+            <div className="toggle">
+              <button type="button" className="btn ghost" style={{ width: "100%" }} onClick={() => setStage("email")}>
+                Use a different email
+              </button>
               <span style={{ display: "block", marginTop: 8 }}>
-                <a onClick={() => setMode("reset")}>Forgot password?</a>
+                <button type="button" className="btn ghost" style={{ width: "100%" }} onClick={() => sendAction(new FormData())}>Send another code</button>
               </span>
-            </>
-          ) : mode === "up" ? (
-            <>Already have an account? <a onClick={() => setMode("in")}>Sign in</a></>
-          ) : (
-            <>
-              Remembered it? <a onClick={() => setMode("in")}>Back to sign in</a>
-            </>
-          )}
-        </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

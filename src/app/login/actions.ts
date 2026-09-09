@@ -1,69 +1,86 @@
 "use server";
+
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 
-function siteURL(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+function normalizeEmail(value: string) {
+  return value.trim().toLowerCase();
 }
 
-export async function signIn(_prev: unknown, formData: FormData) {
-  const email = String(formData.get("email") || "");
-  const password = String(formData.get("password") || "");
-  const supabase = createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: error.message };
-  redirect("/dashboard");
+function normalizeCode(value: string) {
+  return value.trim();
 }
 
-export async function requestPasswordReset(_prev: unknown, formData: FormData) {
-  const email = String(formData.get("email") || "").trim().toLowerCase();
-  if (!email) return { error: "Enter your email address to reset your password." };
+export async function sendSignInCode(_prev: unknown, formData: FormData) {
+  const email = normalizeEmail(String(formData.get("email") || ""));
+  if (!email) {
+    return { error: "Enter your email address.", success: "", email: "" };
+  }
 
   const supabase = createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteURL()}/auth/confirm?next=/forgot-password/verify`,
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false },
   });
 
   if (error) {
-    const msg = error.message.toLowerCase();
-    if (msg.includes("rate limit") || msg.includes("too many requests")) {
-      return { error: "Too many reset attempts. Please wait a moment and try again." };
+    const message = error.message.toLowerCase();
+    if (message.includes("user not found") || message.includes("not found") || message.includes("no user")) {
+      return {
+        error: "If this email is authorized for FocusQuest Strata, a sign-in code will be sent.",
+        success: "",
+        email,
+      };
     }
-    return { error: "We couldn’t send a recovery code right now. Please try again." };
+    if (message.includes("rate limit") || message.includes("too many requests")) {
+      return { error: "Please wait a moment before requesting another code.", success: "", email };
+    }
+    return { error: "We couldn’t send a sign-in code right now. Please try again.", success: "", email };
   }
 
-  redirect(`/forgot-password/verify?email=${encodeURIComponent(email)}&message=sent`);
+  return { error: "", success: "We sent a sign-in code to your email.", email };
 }
 
-export async function signUp(_prev: unknown, formData: FormData) {
-  const email = String(formData.get("email") || "");
-  const password = String(formData.get("password") || "");
-  const full_name = String(formData.get("full_name") || "");
+export async function verifySignInCode(_prev: unknown, formData: FormData) {
+  const email = normalizeEmail(String(formData.get("email") || ""));
+  const token = normalizeCode(String(formData.get("code") || ""));
 
-  // Invite-only: public sign-up is allowed ONLY to bootstrap the very first
-  // account (the owner). Once anyone exists, new accounts come from invites.
-  try {
-    const admin = createAdminClient();
-    const { count } = await admin.from("profiles").select("*", { count: "exact", head: true });
-    if ((count ?? 0) > 0) {
-      return { error: "Sign-ups are invite-only. Ask an administrator to invite you." };
-    }
-  } catch {
-    return { error: "Sign-up isn’t available yet. The server is missing its configuration." };
+  if (!email) {
+    return { error: "Enter your email address.", success: "" };
+  }
+  if (!token) {
+    return { error: "Enter the sign-in code from your email.", success: "" };
+  }
+  if (!/^\d+$/.test(token)) {
+    return { error: "Sign-in code must contain only numbers.", success: "" };
   }
 
-  const supabase = createClient();
-  const { error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { data: { full_name } },
-  });
-  if (error) return { error: error.message };
-  // If email confirmation is disabled, the session is set and we can proceed.
-  const { data: { user } } = await supabase.auth.getUser();
-  if (user) redirect("/dashboard");
-  return { error: "Check your email to confirm your account, then sign in." };
+  try {
+    const supabase = createClient();
+    const { error } = await supabase.auth.verifyOtp({
+      email,
+      token,
+      type: "email",
+    });
+
+    if (error) {
+      const message = error.message.toLowerCase();
+      if (message.includes("expired") || message.includes("invalid") || message.includes("not found")) {
+        return { error: "That sign-in code is invalid or expired. Please request a new one.", success: "" };
+      }
+      if (message.includes("already used") || message.includes("used")) {
+        return { error: "That sign-in code has already been used. Please request a new one.", success: "" };
+      }
+      if (message.includes("rate limit") || message.includes("too many requests")) {
+        return { error: "Too many verification attempts. Please wait a moment and try again.", success: "" };
+      }
+      return { error: "We couldn’t verify that sign-in code right now. Please try again.", success: "" };
+    }
+
+    redirect("/dashboard");
+  } catch {
+    return { error: "We couldn’t verify that sign-in code right now. Please try again.", success: "" };
+  }
 }
 
 export async function signOut() {
