@@ -31,12 +31,12 @@ export default function VerifyRecoveryCodeForm() {
           Verify <span style={{ color: "var(--gold-deep)" }}>Recovery</span>
         </h2>
         <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 18px" }}>
-          Enter the 6-digit code we sent to your email.
+          Enter the recovery code we sent to your email.
         </p>
 
         {sentMessage && (
           <div className="callout" style={{ marginBottom: 16 }}>
-            We sent a 6-digit recovery code to your email.
+            We sent a recovery code to your email.
           </div>
         )}
         {errorMessage === "complete_on_device" && (
@@ -52,7 +52,7 @@ export default function VerifyRecoveryCodeForm() {
           </div>
           <div className="field">
             <label>Recovery code</label>
-            <input name="code" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={6} placeholder="123456" required />
+            <input name="code" type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="14926845" required />
           </div>
           <Submit />
           {(state?.error || state?.success) && (

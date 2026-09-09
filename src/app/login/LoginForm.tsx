@@ -44,7 +44,7 @@ export default function LoginForm() {
         <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 18px" }}>
           {mode === "in" && "Sign in to your workspace."}
           {mode === "up" && "Create your account. The first account becomes the owner."}
-          {mode === "reset" && "Enter your email and we’ll send a 6-digit recovery code."}
+          {mode === "reset" && "Enter your email and we’ll send a recovery code."}
         </p>
 
         {msg === "password_reset_successful" && (

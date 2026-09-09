@@ -8,7 +8,7 @@ function normalizeEmail(value: string) {
 }
 
 function normalizeCode(value: string) {
-  return value.trim().replace(/\s+/g, "");
+  return value.trim();
 }
 
 export async function verifyRecoveryCode(_prev: unknown, formData: FormData) {
@@ -19,10 +19,10 @@ export async function verifyRecoveryCode(_prev: unknown, formData: FormData) {
     return { error: "Enter your email address.", success: "" };
   }
   if (!token) {
-    return { error: "Enter the 6-digit recovery code from your email.", success: "" };
+    return { error: "Enter the recovery code from your email.", success: "" };
   }
-  if (token.length !== 6 || !/^\d+$/.test(token)) {
-    return { error: "Recovery code must be a 6-digit number.", success: "" };
+  if (!/^\d+$/.test(token)) {
+    return { error: "Recovery code must contain only numbers.", success: "" };
   }
 
   try {
