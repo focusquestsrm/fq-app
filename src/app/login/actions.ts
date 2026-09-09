@@ -11,6 +11,26 @@ function normalizeCode(value: string) {
   return value.trim();
 }
 
+export async function signIn(_prev: unknown, formData: FormData) {
+  const email = normalizeEmail(String(formData.get("email") || ""));
+  const password = String(formData.get("password") || "");
+
+  if (!email) return { error: "Enter your email address.", success: "" };
+  if (!password) return { error: "Enter your password.", success: "" };
+
+  const supabase = createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    const message = error.message.toLowerCase();
+    if (message.includes("invalid login credentials") || message.includes("invalid email or password")) {
+      return { error: "That email or password is incorrect. Please try again.", success: "" };
+    }
+    return { error: "We couldn’t sign you in right now. Please try again.", success: "" };
+  }
+
+  redirect("/dashboard");
+}
+
 export async function sendSignInCode(_prev: unknown, formData: FormData) {
   const email = normalizeEmail(String(formData.get("email") || ""));
   if (!email) {
