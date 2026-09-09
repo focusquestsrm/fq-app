@@ -33,12 +33,13 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isLoginPage = path === "/login";
   const isResetPage = path === "/reset-password";
+  const isForgotPasswordPage = path === "/forgot-password" || path === "/forgot-password/verify";
   // /auth/* handles email-link activation for users who don't have a session yet
-  // (invite / password recovery), so it must be reachable unauthenticated.
+  // and the reset flow remains reachable with an OTP code.
   const isPublicAsset =
     path.startsWith("/_next") || path === "/favicon.ico" || path.startsWith("/auth");
 
-  if (!user && !isLoginPage && !isResetPage && !isPublicAsset) {
+  if (!user && !isLoginPage && !isResetPage && !isForgotPasswordPage && !isPublicAsset) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

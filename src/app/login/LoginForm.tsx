@@ -44,7 +44,7 @@ export default function LoginForm() {
         <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 18px" }}>
           {mode === "in" && "Sign in to your workspace."}
           {mode === "up" && "Create your account. The first account becomes the owner."}
-          {mode === "reset" && "Enter your email and we’ll send a recovery link."}
+          {mode === "reset" && "Enter your email and we’ll send a 6-digit recovery code."}
         </p>
 
         {msg === "password_reset_successful" && (
@@ -73,7 +73,7 @@ export default function LoginForm() {
               <input name="password" type="password" placeholder="••••••••" required minLength={6} />
             </div>
           )}
-          <Submit label={mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Send reset link"} />
+          <Submit label={mode === "in" ? "Sign in" : mode === "up" ? "Create account" : "Send recovery code"} />
           {(state?.error || state?.success) && (
             <div className={state?.error ? "err" : "callout"} style={{ marginTop: 8 }}>
               {state?.error || state?.success}

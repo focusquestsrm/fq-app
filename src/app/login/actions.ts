@@ -22,11 +22,18 @@ export async function requestPasswordReset(_prev: unknown, formData: FormData) {
 
   const supabase = createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${siteURL()}/auth/confirm?next=/reset-password`,
+    redirectTo: `${siteURL()}/auth/confirm?next=/forgot-password/verify`,
   });
 
-  if (error) return { error: error.message };
-  return { success: "If that email matches an account, a reset link has been sent." };
+  if (error) {
+    const msg = error.message.toLowerCase();
+    if (msg.includes("rate limit") || msg.includes("too many requests")) {
+      return { error: "Too many reset attempts. Please wait a moment and try again." };
+    }
+    return { error: "We couldn’t send a recovery code right now. Please try again." };
+  }
+
+  redirect(`/forgot-password/verify?email=${encodeURIComponent(email)}&message=sent`);
 }
 
 export async function signUp(_prev: unknown, formData: FormData) {
