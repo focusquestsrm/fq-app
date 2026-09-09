@@ -31,18 +31,19 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isAuthPage = path.startsWith("/login");
+  const isLoginPage = path === "/login";
+  const isResetPage = path === "/reset-password";
   // /auth/* handles email-link activation for users who don't have a session yet
   // (invite / password recovery), so it must be reachable unauthenticated.
   const isPublicAsset =
     path.startsWith("/_next") || path === "/favicon.ico" || path.startsWith("/auth");
 
-  if (!user && !isAuthPage && !isPublicAsset) {
+  if (!user && !isLoginPage && !isResetPage && !isPublicAsset) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
   }
-  if (user && isAuthPage) {
+  if (user && isLoginPage) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);

@@ -3,6 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 
+function siteURL(): string {
+  return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+}
+
 export async function signIn(_prev: unknown, formData: FormData) {
   const email = String(formData.get("email") || "");
   const password = String(formData.get("password") || "");
@@ -10,6 +14,19 @@ export async function signIn(_prev: unknown, formData: FormData) {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: error.message };
   redirect("/dashboard");
+}
+
+export async function requestPasswordReset(_prev: unknown, formData: FormData) {
+  const email = String(formData.get("email") || "").trim().toLowerCase();
+  if (!email) return { error: "Enter your email address to reset your password." };
+
+  const supabase = createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${siteURL()}/auth/confirm?next=/reset-password`,
+  });
+
+  if (error) return { error: error.message };
+  return { success: "If that email matches an account, a reset link has been sent." };
 }
 
 export async function signUp(_prev: unknown, formData: FormData) {
