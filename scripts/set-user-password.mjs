@@ -1,14 +1,23 @@
 #!/usr/bin/env node
 
+import fs from "node:fs";
 import { createClient } from "@supabase/supabase-js";
-import dotenv from "dotenv";
 
-dotenv.config({ path: ".env.local" });
+const envPath = new URL("../.env.local", import.meta.url);
+const envFile = fs.existsSync(envPath) ? fs.readFileSync(envPath, "utf8") : "";
+
+const env = {};
+for (const line of envFile.split(/\r?\n/)) {
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.startsWith("#") || !trimmed.includes("=")) continue;
+  const [key, ...rest] = trimmed.split("=");
+  env[key.trim()] = rest.join("=").trim();
+}
 
 const email = process.argv[2];
 const tempPassword = process.env.TEMP_USER_PASSWORD;
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabaseUrl = env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 if (!email) {
   console.error("Usage: TEMP_USER_PASSWORD=\"YourTemporaryPassword\" npm run set-user-password -- danielle@focusquest.com");
