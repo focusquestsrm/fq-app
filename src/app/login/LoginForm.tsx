@@ -7,7 +7,7 @@ import { sendSignInCode, signIn, verifySignInCode } from "./actions";
 function Submit({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
-    <button className="btn gold" style={{ width: "100%", marginTop: 6 }} disabled={pending}>
+    <button className="btn gold auth-submit" disabled={pending}>
       {pending ? "…" : label}
     </button>
   );
@@ -28,22 +28,22 @@ export default function LoginForm() {
     <div className="authwrap">
       <div className="authcard">
         <div className="logo">FQ</div>
-        <h2 style={{ fontSize: 20 }}>
-          FocusQuest <span style={{ color: "var(--gold-deep)" }}>Strata</span>
+        <h2>
+          FocusQuest <span>Strata</span>
         </h2>
 
-        <div className="toggle" style={{ marginBottom: 16 }}>
-          <button type="button" className={authMode === "password" ? "btn gold" : "btn ghost"} style={{ width: "48%", marginRight: 8 }} onClick={() => setAuthMode("password")}>
-            Sign in with password
+        <div className="auth-toggle" aria-label="Authentication method">
+          <button type="button" className={authMode === "password" ? "auth-tab active" : "auth-tab"} onClick={() => setAuthMode("password")}>
+            Password
           </button>
-          <button type="button" className={authMode === "otp" ? "btn gold" : "btn ghost"} style={{ width: "48%" }} onClick={() => setAuthMode("otp")}>
-            Sign in with email code
+          <button type="button" className={authMode === "otp" ? "auth-tab active" : "auth-tab"} onClick={() => setAuthMode("otp")}>
+            Email code
           </button>
         </div>
 
         {authMode === "password" ? (
           <>
-            <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 18px" }}>
+            <p className="muted auth-copy">
               Sign in with your Strata email and password.
             </p>
 
@@ -68,7 +68,7 @@ export default function LoginForm() {
           <>
             {otpStage === "email" ? (
               <>
-                <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 18px" }}>
+                <p className="muted auth-copy">
                   Enter your email to receive a secure sign-in code.
                 </p>
 
@@ -91,8 +91,8 @@ export default function LoginForm() {
                     </div>
                   )}
                   {sendState?.success && (
-                    <div style={{ marginTop: 8 }}>
-                      <button type="button" className="btn ghost" style={{ width: "100%" }} onClick={() => setOtpStage("code")}>
+                    <div className="auth-inline-action">
+                      <button type="button" className="btn ghost" onClick={() => setOtpStage("code")}>
                         Enter code
                       </button>
                     </div>
@@ -101,7 +101,7 @@ export default function LoginForm() {
               </>
             ) : (
               <>
-                <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 18px" }}>
+                <p className="muted auth-copy">
                   We sent a sign-in code to your email.
                 </p>
 
@@ -123,13 +123,13 @@ export default function LoginForm() {
                   )}
                 </form>
 
-                <div className="toggle">
-                  <button type="button" className="btn ghost" style={{ width: "100%" }} onClick={() => setOtpStage("email")}>
+                <div className="auth-inline-actions">
+                  <button type="button" className="btn ghost" onClick={() => setOtpStage("email")}>
                     Use a different email
                   </button>
-                  <span style={{ display: "block", marginTop: 8 }}>
-                    <button type="button" className="btn ghost" style={{ width: "100%" }} onClick={() => setOtpStage("email")}>Send another code</button>
-                  </span>
+                  <button type="button" className="btn ghost" onClick={() => setOtpStage("email")}>
+                    Send another code
+                  </button>
                 </div>
               </>
             )}
